@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -69,6 +69,7 @@ import {
   type Task,
   type Visit,
 } from "./store";
+import { parseNarration } from "./parseNarration";
 type Page =
   | "Overview"
   | "My Assistant"
@@ -196,9 +197,7 @@ function App() {
         Observations: v.observation,
         Intervention: v.intervention,
         Quantity: v.quantity,
-        "Immunisation Status": v.category.toLowerCase().includes("child")
-          ? "Follow-up scheduled"
-          : "N/A",
+        "Immunisation Status": "",
         "Follow-up Date": v.followup,
         Notes: v.notes,
       }));
@@ -1497,14 +1496,21 @@ function Assistant({
       r.continuous = false;
       r.interimResults = false;
       r.lang = "en-IN";
+      let recognitionFailed = false;
       r.onresult = (e: any) => {
+        recognitionFailed = false;
         setText((prev: string) =>
           `${prev} ${e.results[0][0].transcript}`.trim(),
         );
         setOrbState("idle");
       };
-      r.onerror = () => setOrbState("error");
-      r.onend = () => setOrbState("idle");
+      r.onerror = () => {
+        recognitionFailed = true;
+        setOrbState("error");
+      };
+      r.onend = () => {
+        if (!recognitionFailed) setOrbState("idle");
+      };
       setRecognition(r);
     }
   }, []);
@@ -1531,15 +1537,13 @@ function Assistant({
     } else if (
       /mentor|nutrition|pregnan|iron|vaccin|teach|maternal|sakhi|child/.test(s)
     ) {
-      reply = mentorReply(s, "English");
+      reply = mentorReply(s, language);
     } else if (/visit|record|sunita|household/.test(s)) {
       const p = people.find((x: Person) =>
         s.includes(x.name.toLowerCase().split(" ")[0]),
       );
       if (p) {
-        const intervention =
-          s.match(/(\d+)\s*(iron tablets|tablets|supplement|vaccine|dose)/i) ||
-          [];
+        const parsed = parseNarration(input, people)[0];
         const visit: Visit = {
           id: `V-${Date.now().toString().slice(-6)}`,
           person: p.name,
@@ -1547,11 +1551,10 @@ function Assistant({
           category: p.category,
           date: new Date().toISOString().slice(0, 10),
           observation: input,
-          intervention: intervention[2] || "Field visit recorded",
-          quantity: intervention[1] || "",
-          followup: p.followup,
-          notes:
-            "Please review the narration and confirm any details before submitting.",
+          intervention: parsed?.intervention || "Field visit recorded",
+          quantity: parsed?.quantity || "",
+          followup: parsed?.followup || "",
+          notes: "Please review the narration and confirm any details before submitting.",
         };
         addVisit(visit);
         reply = `I drafted a visit for ${p.name}. The original narration is saved in observations, with the known household and category filled in. Please review the details in Household Visits before treating this as complete.`;
@@ -1691,7 +1694,10 @@ function Assistant({
                     {m.who === "sakhi" && (
                       <button
                         className="speak-reply"
-                        onClick={() => speak(m.text, language)}
+                        onClick={() => {
+                          if (!speak(m.text, language))
+                            notify("Speech playback isn’t supported in this browser. You can still read Sakhi’s reply.");
+                        }}
                       >
                         <Volume2 size={13} /> Listen
                       </button>
@@ -1790,11 +1796,17 @@ function mentorReply(s: string, language: string) {
         ? "టీకా ఫాలో-అప్‌లో టీకా కార్డును చూడటానికి అనుమతి తీసుకోండి. స్థానిక షెడ్యూల్ ప్రకారం తదుపరి తేదీని నిర్ధారించి కుటుంబానికి తెలియజేసి నమోదు చేయండి. సందేహం ఉంటే పర్యవేక్షకుడిని అడగండి."
         : "For an immunisation follow-up, ask to review the child’s vaccination card with the caregiver. Confirm the next date against your local schedule, share it with the family, and note it for follow-up. Ask your supervisor when a record is unclear.";
   if (/nutrition|child/.test(s))
-    return "For a child nutrition visit, start by asking the caregiver how meals have been going. Follow your local growth-monitoring and referral protocol, record what the family shares, and agree on a follow-up. Your supervisor can advise on concerns that need escalation.";
+    return hindi
+      ? "बच्चे के पोषण की मुलाक़ात में देखभाल करने वाले से भोजन के बारे में पूछें। स्थानीय वृद्धि-जाँच और रेफ़रल नियमों का पालन करें, परिवार की बात दर्ज करें और अगली मुलाक़ात तय करें। चिंता होने पर पर्यवेक्षक से सलाह लें।"
+      : telugu
+        ? "పిల్లల పోషణ సందర్శనలో సంరక్షకుడిని భోజనం గురించి అడగండి. స్థానిక ఎదుగుదల పరిశీలన, రిఫరల్ నియమాలను అనుసరించి కుటుంబం చెప్పినదాన్ని నమోదు చేసి తదుపరి సందర్శనను నిర్ణయించండి. ఆందోళన ఉంటే పర్యవేక్షకుడిని సంప్రదించండి."
+        : tamil
+          ? "குழந்தை ஊட்டச்சத்து சந்திப்பில் உணவு பற்றி பராமரிப்பாளரிடம் கேளுங்கள். உள்ளூர் வளர்ச்சி கண்காணிப்பு மற்றும் பரிந்துரை நடைமுறைகளைப் பின்பற்றி, குடும்பம் பகிர்ந்ததைப் பதிவு செய்து அடுத்த சந்திப்பைத் திட்டமிடுங்கள். கவலை இருந்தால் மேற்பார்வையாளரை அணுகுங்கள்."
+          : "For a child nutrition visit, start by asking the caregiver how meals have been going. Follow your local growth-monitoring and referral protocol, record what the family shares, and agree on a follow-up. Your supervisor can advise on concerns that need escalation.";
   return "Let’s make the visit feel clear and comfortable. Introduce yourself, ask permission to talk, listen to the household’s concerns, and follow the approved local checklist. Record only what is needed. If a health concern comes up, follow your supervisor’s referral guidance.";
 }
-function speak(t: string, l: string) {
-  if (!("speechSynthesis" in window)) return;
+function speak(t: string, l: string): boolean {
+  if (!("speechSynthesis" in window)) return false;
   const u = new SpeechSynthesisUtterance(t);
   const map: any = {
     Hindi: "hi-IN",
@@ -1812,6 +1824,7 @@ function speak(t: string, l: string) {
   if (voice) u.voice = voice;
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
+  return true;
 }
 function relative(x: string) {
   const d = Date.now() - new Date(x).getTime();
@@ -2024,6 +2037,9 @@ function VisitsPage({
   notify,
   recordActivity,
 }: any) {
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraStream = useRef<MediaStream | null>(null);
   const [form, setForm] = useState(false),
     [editingVisit, setEditingVisit] = useState<Visit | null>(null),
     [photo, setPhoto] = useState(""),
@@ -2035,6 +2051,38 @@ function VisitsPage({
     [followup, setFollowup] = useState(""),
     [intervention, setIntervention] = useState(""),
     [quantity, setQuantity] = useState("");
+  useEffect(() => {
+    if (!cameraOpen) {
+      cameraStream.current?.getTracks().forEach((track) => track.stop());
+      cameraStream.current = null;
+      return;
+    }
+    let cancelled = false;
+    const openCamera = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("unavailable");
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        cameraStream.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      } catch {
+        setCameraOpen(false);
+        notify("Live camera is unavailable or permission was denied. You can still choose a photo from your device.");
+      }
+    };
+    void openCamera();
+    return () => {
+      cancelled = true;
+      cameraStream.current?.getTracks().forEach((track) => track.stop());
+      cameraStream.current = null;
+    };
+  }, [cameraOpen]);
   const filtered = visits.filter(
     (v: Visit) =>
       (filter === "All visits" || v.category === filter) &&
@@ -2302,20 +2350,23 @@ function VisitsPage({
                 onChange={(e) => setFollowup(e.target.value)}
               />
             </label>
-            <label className="photo-picker">
+            <div className="photo-picker">
               <span>
                 <Camera size={16} /> Attach a household photo
               </span>
               <small>
-                Camera access is requested only when you choose a photo.
+                Use your camera or choose an existing photo.
               </small>
+              <button type="button" className="btn btn-outline" onClick={() => setCameraOpen(true)}>Open camera</button>
+              <button type="button" className="btn btn-outline" onClick={() => document.getElementById("visit-photo-input")?.click()}>Choose photo</button>
               <input
+                id="visit-photo-input"
                 type="file"
                 accept="image/*"
                 capture="environment"
                 onChange={photoInput}
               />
-            </label>
+            </div>
             {photo && (
               <div className="photo-preview">
                 <img src={photo} />
@@ -2335,6 +2386,28 @@ function VisitsPage({
                 <Check size={15} />{" "}
                 {editingVisit ? "Save changes" : "Save visit"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {cameraOpen && (
+        <div className="modal-scrim" onClick={() => setCameraOpen(false)}>
+          <div className="modal visit-modal" role="dialog" aria-modal="true" aria-label="Take a household photo" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-heading"><h2>Take a household photo</h2><button className="close-btn" onClick={() => setCameraOpen(false)}><X size={17} /></button></div>
+            <video ref={videoRef} autoPlay playsInline className="camera-preview" />
+            <div className="modal-actions">
+              <button className="btn btn-outline" onClick={() => setCameraOpen(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={() => {
+                const video = videoRef.current;
+                if (!video?.videoWidth || !video.videoHeight) { notify("Camera is still starting. Try again in a moment."); return; }
+                const canvas = document.createElement("canvas");
+                const scale = Math.min(1, 1280 / video.videoWidth);
+                canvas.width = Math.round(video.videoWidth * scale);
+                canvas.height = Math.round(video.videoHeight * scale);
+                canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+                setPhoto(canvas.toDataURL("image/jpeg", 0.78));
+                setCameraOpen(false);
+              }}><Camera size={15} /> Capture photo</button>
             </div>
           </div>
         </div>
@@ -2615,51 +2688,7 @@ function Registers({
     }
     setWorking(true);
     setTimeout(() => {
-      const chunks = narration
-        .split(/\.(?=\s|$)|\n|;|\band\s+(?=[A-Z])/i)
-        .map((s: string) => s.trim())
-        .filter(Boolean);
-      const parsed = chunks.map((chunk: string, i: number) => {
-        const found = people.find((p: Person) =>
-          chunk.toLowerCase().includes(p.name.toLowerCase().split(" ")[0]),
-        );
-        const category =
-          found?.category ||
-          (/vaccin|child/i.test(chunk)
-            ? "Child health"
-            : /nutrition|diet|food/i.test(chunk)
-              ? "Nutrition"
-              : /pregnan|iron|maternal/i.test(chunk)
-                ? "Maternal health"
-                : "Household visit");
-        const intervention =
-          chunk.match(
-            /(\d+)\s*(iron tablets|tablets|supplements|vaccine|doses?)/i,
-          ) || [];
-        const days = chunk.match(/(?:in|after)\s+(\d+)\s+days?/i) || [];
-        return {
-          id: `D-${Date.now()}-${i}`,
-          person: found?.name || "",
-          household: found?.household || "",
-          category,
-          date: new Date().toISOString().slice(0, 10),
-          observation: chunk,
-          intervention:
-            intervention[2] ||
-            (/visit completed/i.test(chunk) ? "Visit completed" : ""),
-          quantity: intervention[1] || "",
-          followup:
-            found?.followup ||
-            (days[1]
-              ? new Date(Date.now() + Number(days[1]) * 86400000)
-                  .toISOString()
-                  .slice(0, 10)
-              : ""),
-          notes: found
-            ? "Matched to the demo directory."
-            : "Beneficiary not matched; please add or select a person before saving.",
-        } as Visit;
-      });
+      const parsed = parseNarration(narration, people);
       setDrafts(parsed);
       setReview(true);
       setWorking(false);
@@ -2708,7 +2737,8 @@ function Registers({
     ];
     d.setFontSize(8);
     d.setFont("helvetica", "bold");
-    d.text(headers, 14, y);
+    const columnX = [14, 58, 86, 116, 137, 169, 236];
+    headers.forEach((header, i) => d.text(header, columnX[i], y));
     y += 7;
     d.setFont("helvetica", "normal");
     visible.forEach((v: Visit) => {
@@ -2725,7 +2755,7 @@ function Registers({
         `${v.intervention} ${v.quantity}`,
         v.followup || "—",
       ];
-      d.text(line, 14, y);
+      line.forEach((cell, i) => d.text(String(cell || "—").slice(0, i === 4 ? 40 : 22), columnX[i], y));
       y += 8;
     });
     d.save("SwarRegister-visits.pdf");
