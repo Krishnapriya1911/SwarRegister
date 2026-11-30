@@ -36,7 +36,7 @@ This prototype is not government-approved, medically certified, or intended for 
 
 ### Environment / deployment
 
-There are no required secrets. `npm run build` creates a static `dist/` directory suitable for Vercel static hosting. See `.env.example` for optional future integration placeholders; the current demo does not consume them.
+There are no required secrets. Email sign-in is intentionally not simulated; the prototype uses clearly labelled demo access until a real identity provider is configured. `npm run build` creates a static `dist/` directory suitable for Vercel static hosting. See `.env.example` for optional future integration placeholders; the current demo does not consume them.
 
 ## Docker
 
@@ -45,3 +45,7 @@ docker compose up --build
 ```
 
 Then open `http://localhost:4173`.
+
+## Verification
+
+`npm run check` runs the TypeScript project check. `npm run build` creates the production bundle. The XLSX export was round-trip checked by reopening a generated workbook and verifying a sample visit row. SPA deep links return the application shell.
