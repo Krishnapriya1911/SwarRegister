@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 33069)
-Total output lines: 3856
-
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -178,11 +175,17 @@ function App() {
     setTasksState(next);
   };
   const exportRows = (kind = "all") => {
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
     const rows = visits
-      .filter(
-        (v) =>
-          kind === "all" ||
-          v.category.toLowerCase().includes(kind.toLowerCase()),
+      .filter((v) =>
+        kind === "all" || kind === "All records"
+          ? true
+          : kind === "Today"
+            ? v.date === today
+            : kind === "This month"
+              ? v.date.startsWith(month)
+              : v.category.toLowerCase().includes(kind.toLowerCase()),
       )
       .map((v) => ({
         "Beneficiary ID": people.find((p) => p.name === v.person)?.id || "New",
@@ -201,15 +204,18 @@ function App() {
       }));
     return rows;
   };
-  const exportExcel = async () => {
-    const rows = exportRows();
+  const exportExcel = async (kind = "all") => {
+    const rows = exportRows(kind);
     const { default: ExcelJS } = await import("exceljs");
     const wb = new ExcelJS.Workbook();
     wb.creator = "SwarRegister";
     wb.created = new Date();
-    const ws = wb.addWorksheet("Daily Register", {
-      views: [{ state: "frozen", ySplit: 1 }],
-    });
+    const ws = wb.addWorksheet(
+      kind === "This month" ? "Monthly Register" : "Visit Register",
+      {
+        views: [{ state: "frozen", ySplit: 1 }],
+      },
+    );
     const headers = [
       "Beneficiary ID",
       "Beneficiary Name",
@@ -252,15 +258,18 @@ function App() {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
     );
-    a.download = `SwarRegister-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.download = `SwarRegister-${kind === "This month" ? "monthly" : kind === "all" ? "all-records" : kind.toLowerCase().replaceAll(" ", "-")}-${new Date().toISOString().slice(0, 10)}.xlsx`;
     a.click();
     URL.revokeObjectURL(a.href);
-    logActivity("Daily Excel register downloaded", "↓");
+    logActivity(
+      `${kind === "This month" ? "Monthly" : kind === "all" ? "All-records" : kind} Excel register downloaded`,
+      "↓",
+    );
     refreshActivity();
     setNotification("Your Excel register is ready to download.");
   };
-  const exportCSV = () => {
-    const rows = exportRows();
+  const exportCSV = (kind = "all") => {
+    const rows = exportRows(kind);
     const keys = [
       "Beneficiary ID",
       "Beneficiary Name",
@@ -283,7 +292,7 @@ function App() {
     a.href = URL.createObjectURL(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
     );
-    a.download = "SwarRegister-register.csv";
+    a.download = `SwarRegister-${kind.toLowerCase().replaceAll(" ", "-")}-register.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
     logActivity("CSV register downloaded", "↓");
@@ -1770,7 +1779,295 @@ function mentorReply(s: string, language: string) {
     return hindi
       ? "आयरन सप्लीमेंट पर बात करते समय स्थानीय स्वास्थ्य प्रोटोकॉल का पालन करें। माँ से पूछें कि वह कैसा महसूस कर रही हैं, निर्धारित जानकारी साझा करें और अगली जाँच दर्ज करें। व्यक्तिगत उपचार के लिए पर्यवेक्षक से सलाह लें।"
       : telugu
-        ? "ఐరన్ సప్లిమెంటేషన్ గురించి మాట్లాడేటప్పుడు స్థానిక ఆరోగ్య నియమాలను పాటించండి.…3069 tokens truncated…
+        ? "ఐరన్ సప్లిమెంటేషన్ గురించి మాట్లాడేటప్పుడు స్థానిక ఆరోగ్య నియమాలను పాటించండి. తల్లి ఎలా ఉన్నారో అడగండి, ఆమోదించిన సమాచారాన్ని పంచుకోండి, తదుపరి సందర్శనను నమోదు చేయండి. వ్యక్తిగత సలహా కోసం మీ పర్యవేక్షకుడిని సంప్రదించండి."
+        : tamil
+          ? "இரும்புச் சத்து குறித்து பேசும்போது உள்ளூர் சுகாதார வழிகாட்டுதல்களைப் பின்பற்றுங்கள். தாயின் நலனை விசாரித்து, அங்கீகரிக்கப்பட்ட தகவலைப் பகிர்ந்து, அடுத்த சந்திப்பைப் பதிவு செய்யுங்கள். தனிப்பட்ட ஆலோசனைக்கு மேற்பார்வையாளரை அணுகுங்கள்."
+          : "During a maternal health visit, begin by asking how she is feeling and if she has any concerns. Share only the iron supplementation guidance approved by your local health team, confirm the next check-up date, and record what was discussed. For personal medical concerns, refer her to a qualified provider and follow your supervisor’s protocol.";
+  if (/vaccin|immun/.test(s))
+    return hindi
+      ? "टीकाकरण फॉलो-अप में टीकाकरण कार्ड साथ देखने की अनुमति लें। स्थानीय समय-सारणी के अनुसार अगली तारीख सत्यापित करें, परिवार को उसकी जानकारी दें और तारीख दर्ज करें। अनिश्चितता होने पर पर्यवेक्षक से पूछें।"
+      : telugu
+        ? "టీకా ఫాలో-అప్‌లో టీకా కార్డును చూడటానికి అనుమతి తీసుకోండి. స్థానిక షెడ్యూల్ ప్రకారం తదుపరి తేదీని నిర్ధారించి కుటుంబానికి తెలియజేసి నమోదు చేయండి. సందేహం ఉంటే పర్యవేక్షకుడిని అడగండి."
+        : "For an immunisation follow-up, ask to review the child’s vaccination card with the caregiver. Confirm the next date against your local schedule, share it with the family, and note it for follow-up. Ask your supervisor when a record is unclear.";
+  if (/nutrition|child/.test(s))
+    return "For a child nutrition visit, start by asking the caregiver how meals have been going. Follow your local growth-monitoring and referral protocol, record what the family shares, and agree on a follow-up. Your supervisor can advise on concerns that need escalation.";
+  return "Let’s make the visit feel clear and comfortable. Introduce yourself, ask permission to talk, listen to the household’s concerns, and follow the approved local checklist. Record only what is needed. If a health concern comes up, follow your supervisor’s referral guidance.";
+}
+function speak(t: string, l: string) {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(t);
+  const map: any = {
+    Hindi: "hi-IN",
+    Telugu: "te-IN",
+    Tamil: "ta-IN",
+    Punjabi: "pa-IN",
+    Bengali: "bn-IN",
+    Marathi: "mr-IN",
+    English: "en-IN",
+  };
+  u.lang = map[l] || "en-IN";
+  const voice = speechSynthesis
+    .getVoices()
+    .find((v) => v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+  if (voice) u.voice = voice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function relative(x: string) {
+  const d = Date.now() - new Date(x).getTime();
+  if (d < 60000) return "just now";
+  if (d < 3600000) return `${Math.floor(d / 60000)} min ago`;
+  if (d < 86400000) return `${Math.floor(d / 3600000)} hr ago`;
+  return new Date(x).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
+function TasksPage({
+  tasks,
+  patchTasks,
+  notify,
+  onlyOpen,
+  recordActivity,
+}: any) {
+  const list = onlyOpen
+    ? tasks.filter((t: Task) => t.status !== "Completed")
+    : tasks;
+  return (
+    <>
+      <PageTitle
+        eyebrow={
+          onlyOpen
+            ? "A LITTLE PROGRESS GOES A LONG WAY"
+            : "ASSIGNMENTS · RAMPUR"
+        }
+        title={onlyOpen ? "My work" : "Assignments"}
+        sub="A clear view of what needs your care today."
+        action={
+          <span className="date-chip">
+            <CalendarDays size={15} />
+            {dateLabel}
+          </span>
+        }
+      />
+      <div className="task-summary-strip">
+        <div>
+          <span>TO DO TODAY</span>
+          <b>
+            {tasks.filter((t: Task) => t.status !== "Completed").length}
+            <small>tasks</small>
+          </b>
+        </div>
+        <div>
+          <span>HOUSEHOLDS</span>
+          <b>
+            {tasks.reduce((a: number, t: Task) => a + t.total, 0)}
+            <small>assigned</small>
+          </b>
+        </div>
+        <div>
+          <span>COMPLETED</span>
+          <b>
+            {tasks.reduce((a: number, t: Task) => a + t.done, 0)}
+            <small>visits & updates</small>
+          </b>
+        </div>
+        <div className="task-summary-progress">
+          <span>YOU’RE MAKING PROGRESS</span>
+          <div className="progress-line">
+            <i
+              style={{
+                width: `${Math.min(100, (tasks.reduce((a: number, t: Task) => a + t.done, 0) / tasks.reduce((a: number, t: Task) => a + t.total, 0)) * 100)}%`,
+              }}
+            />
+          </div>
+          <small>Every completed visit makes a difference.</small>
+        </div>
+      </div>
+      <div className="task-cards">
+        {list.map((t: Task, i: number) => (
+          <article className="task-card" key={t.id}>
+            <div className="task-card-top">
+              <span className={`task-card-num tcn-${i}`}>0{i + 1}</span>
+              <span
+                className={`status-pill ${t.status === "Completed" ? "status-complete" : t.status === "Pending" ? "status-pending" : ""}`}
+              >
+                {t.status}
+              </span>
+            </div>
+            <h3>{t.title}</h3>
+            <p>{t.description}</p>
+            <div className="task-card-meta">
+              <span>
+                <CalendarDays size={13} />
+                {t.due} · Rampur
+              </span>
+              <span className={t.priority === "High" ? "priority-high" : ""}>
+                ◈ {t.priority} priority
+              </span>
+            </div>
+            <div className="task-card-progress">
+              <div className="progress-line">
+                <i style={{ width: `${(t.done / t.total) * 100}%` }} />
+              </div>
+              <span>
+                {t.done}/{t.total} {t.total === 1 ? "report" : "households"}
+              </span>
+            </div>
+            <div className="task-card-actions">
+              {t.status !== "Completed" ? (
+                <button
+                  className="btn btn-primary btn-small"
+                  onClick={() => {
+                    const next = tasks.map((x: Task) =>
+                      x.id === t.id
+                        ? { ...x, done: x.total, status: "Completed" }
+                        : x,
+                    );
+                    patchTasks(next);
+                    recordActivity(`Completed assignment: ${t.title}`, "✓");
+                    notify("Assignment marked complete.");
+                  }}
+                >
+                  <Check size={14} /> Mark complete
+                </button>
+              ) : (
+                <button
+                  className="btn btn-soft btn-small"
+                  onClick={() => notify(`${t.title} is complete. Nice work.`)}
+                >
+                  <CheckCircle2 size={14} /> Completed
+                </button>
+              )}
+              <button
+                className="text-link"
+                onClick={() => {
+                  const note = prompt(
+                    `Add a note for ${t.title}`,
+                    t.notes || "",
+                  );
+                  if (note !== null) {
+                    patchTasks(
+                      tasks.map((x: Task) =>
+                        x.id === t.id ? { ...x, notes: note } : x,
+                      ),
+                    );
+                    recordActivity(`Added a note to ${t.title}`, "•");
+                    notify("Task note saved.");
+                  }
+                }}
+              >
+                Add a note <ArrowRight size={13} />
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="timeline-panel">
+        <div className="panel-head">
+          <div>
+            <span className="section-kicker">A GENTLE PLAN FOR TODAY</span>
+            <h2>Your day at a glance</h2>
+          </div>
+        </div>
+        <div className="timeline">
+          <div className="timeline-line" />
+          {[
+            [
+              "09:00",
+              "Morning check-in",
+              "Review the day’s household visits",
+              "done",
+            ],
+            [
+              "10:30",
+              "Maternal health visits",
+              "Three households in Rampur East",
+              "now",
+            ],
+            [
+              "13:00",
+              "Child follow-ups",
+              "Two families to check in with",
+              "later",
+            ],
+            [
+              "16:00",
+              "Daily report",
+              "Wrap up and prepare your register",
+              "later",
+            ],
+          ].map((x: any, i) => (
+            <div className="timeline-event" key={i}>
+              <span>{x[0]}</span>
+              <i className={`timeline-dot dot-${x[3]}`} />
+              <div>
+                <b>{x[1]}</b>
+                <small>{x[2]}</small>
+              </div>
+              <span className={`timeline-label label-${x[3]}`}>
+                {x[3] === "now" ? "UP NEXT" : x[3].toUpperCase()}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+function VisitsPage({
+  visits,
+  people,
+  setVisits,
+  addVisit,
+  navigate,
+  notify,
+  recordActivity,
+}: any) {
+  const [form, setForm] = useState(false),
+    [editingVisit, setEditingVisit] = useState<Visit | null>(null),
+    [photo, setPhoto] = useState(""),
+    [filter, setFilter] = useState("All visits"),
+    [query, setQuery] = useState(""),
+    [person, setPerson] = useState(""),
+    [category, setCategory] = useState("Maternal health"),
+    [narration, setNarration] = useState(""),
+    [followup, setFollowup] = useState(""),
+    [intervention, setIntervention] = useState(""),
+    [quantity, setQuantity] = useState("");
+  const filtered = visits.filter(
+    (v: Visit) =>
+      (filter === "All visits" || v.category === filter) &&
+      `${v.person} ${v.household} ${v.observation}`
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  const makeVisit = () => {
+    if (!person || !narration.trim()) {
+      notify("Choose a beneficiary and add a note before saving.");
+      return;
+    }
+    const p = people.find((x: Person) => x.name === person);
+    const value: Visit = {
+      id: editingVisit?.id || `V-${Date.now().toString().slice(-6)}`,
+      person,
+      household: p?.household || "New",
+      category,
+      date: editingVisit?.date || new Date().toISOString().slice(0, 10),
+      observation: narration,
+      intervention,
+      quantity,
+      followup,
+      notes:
+        "Review the original narration; confirm details with the household.",
+      photo: photo || undefined,
+    };
+    if (editingVisit) {
+      setVisits(
+        visits.map((v: Visit) => (v.id === editingVisit.id ? value : v)),
+      );
+      recordActivity(`Updated household visit for ${person}`, "•");
+    } else addVisit(value);
     setForm(false);
     setPhoto("");
     setPerson("");
@@ -2293,9 +2590,23 @@ function Registers({
   const [active, setActive] = useState("All records");
   const [review, setReview] = useState(false);
   const [working, setWorking] = useState(false);
-  const tabs = ["All records", "Maternal health", "Child health", "Nutrition"];
-  const visible = visits.filter(
-    (v: Visit) => active === "All records" || v.category === active,
+  const tabs = [
+    "All records",
+    "Today",
+    "This month",
+    "Maternal health",
+    "Child health",
+    "Nutrition",
+    "Immunisation",
+  ];
+  const visible = visits.filter((v: Visit) =>
+    active === "All records"
+      ? true
+      : active === "Today"
+        ? v.date === new Date().toISOString().slice(0, 10)
+        : active === "This month"
+          ? v.date.startsWith(new Date().toISOString().slice(0, 7))
+          : v.category === active,
   );
   const parse = () => {
     if (!narration.trim()) {
@@ -2616,13 +2927,19 @@ function Registers({
             <h2>A register that stays current.</h2>
           </div>
           <div className="export-buttons">
-            <button className="btn btn-outline btn-small" onClick={exportCSV}>
+            <button
+              className="btn btn-outline btn-small"
+              onClick={() => exportCSV(active)}
+            >
               <Download size={14} /> CSV
             </button>
             <button className="btn btn-outline btn-small" onClick={pdf}>
               <Download size={14} /> PDF
             </button>
-            <button className="btn btn-primary btn-small" onClick={exportExcel}>
+            <button
+              className="btn btn-primary btn-small"
+              onClick={() => exportExcel(active)}
+            >
               <FileSpreadsheet size={14} /> Export Excel
             </button>
           </div>
