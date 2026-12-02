@@ -543,386 +543,83 @@ function App() {
   );
 }
 function Landing({ goDemo, navigate }: any) {
-  const [heard, setHeard] = useState(false);
+  const [language, setLanguage] = useState("Telugu");
+  const languages = ["Telugu", "Hindi", "Punjabi", "Tamil", "English"];
   return (
-    <div className="landing">
-      <header className="landing-nav">
-        <div className="brand">
-          <div className="brand-mark">
-            <AudioLines size={19} />
-          </div>
-          <span>
-            Swar<span className="brand-light">Register</span>
-          </span>
-        </div>
-        <nav>
-          <button onClick={() => navigate("/how-it-works")}>
-            How it works
-          </button>
-          <a href="#experience">The experience</a>
-          <a href="#privacy">Privacy</a>
+    <div className="sr-home">
+      <header className="sr-nav">
+        <button className="sr-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <span className="sr-brand-mark"><AudioLines size={21} /></span>
+          <span>Swar<span>Register</span></span>
+        </button>
+        <nav className="sr-nav-links">
+          <a href="#how-it-works">How it works</a>
+          <a href="#voice">Voice assistant</a>
+          <a href="#impact">Why SwarRegister</a>
         </nav>
-        <div className="landing-actions">
-          <button className="text-btn" onClick={() => navigate("/login")}>
-            Log in
-          </button>
-          <button className="btn btn-dark" onClick={goDemo}>
-            Explore live demo <ArrowRight size={16} />
-          </button>
+        <div className="sr-nav-actions">
+          <button className="sr-login" onClick={() => navigate("/login")}>Log in</button>
+          <button className="sr-nav-cta" onClick={goDemo}>Explore workspace <ArrowUpRight size={16} /></button>
         </div>
       </header>
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow">
-            <span className="live-dot" /> VOICE-FIRST COMMUNITY HEALTHCARE
-          </span>
-          <h1>
-            Your voice can do
-            <br />
-            more than you <span className="serif-accent">think.</span>
-          </h1>
-          <p>
-            From household visits to complete healthcare registers, SwarRegister
-            turns everyday conversations into organised fieldwork.
-          </p>
-          <div className="hero-buttons">
-            <button className="btn btn-primary" onClick={goDemo}>
-              Explore SwarRegister <ArrowRight size={16} />
-            </button>
-            <button
-              className="btn btn-outline"
-              onClick={() => navigate("/how-it-works")}
-            >
-              See how it works <ArrowUpRight size={15} />
-            </button>
-          </div>
-          <div className="hero-trust">
-            <div className="trust-faces">
-              <span>P</span>
-              <span>S</span>
-              <span>A</span>
-              <span>+</span>
+
+      <main>
+        <section className="sr-hero">
+          <div className="sr-hero-copy">
+            <div className="sr-eyebrow"><span className="sr-eyebrow-dot" /> MADE FOR INDIA'S COMMUNITY HEALTH WORKERS</div>
+            <h1>Less time on registers.<br /><em>More time for care.</em></h1>
+            <p className="sr-hero-lede">Meet the voice-first fieldwork companion that helps ASHA workers turn everyday conversations into organised, accurate records — in the language they speak.</p>
+            <div className="sr-hero-actions">
+              <button className="sr-primary" onClick={goDemo}>Explore SwarRegister <ArrowRight size={17} /></button>
+              <a className="sr-secondary" href="#how-it-works">See how it works <ArrowDown size={16} /></a>
             </div>
-            <span>Made for the people who care for us.</span>
+            <div className="sr-language-note"><Languages size={17} /><span>Speak naturally in your language</span><div className="sr-language-pills">{languages.slice(0,4).map((l) => <button key={l} className={language === l ? "active" : ""} onClick={() => setLanguage(l)}>{l}</button>)}</div></div>
           </div>
-        </div>
-        <div className="hero-visual">
-          <div className="hero-orb-wrap">
-            <div className="hero-arc hero-arc-a" />
-            <div className="hero-arc hero-arc-b" />
-            <div className="orbit orbit-a" />
-            <div className="orbit orbit-b" />
-            <Orb size="lg" onClick={() => setHeard(!heard)} />
-            <span className="hero-spark spark-a">✳</span>
-            <span className="hero-spark spark-b">✦</span>
-          </div>
-          <div className="voice-card">
-            <div className="voice-card-top">
-              <span className="mini-signal">
-                <AudioLines size={14} />
-              </span>
-              <span>FIELD NOTE · TODAY</span>
-              <span className="recording-pill">
-                <i /> {heard ? "READY" : "LIVE DEMO"}
-              </span>
+
+          <div className="sr-hero-art">
+            <div className="sr-photo-frame">
+              <img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=85" alt="Community healthcare professional speaking with a patient" />
+              <div className="sr-photo-wash" />
+              <div className="sr-photo-caption"><span className="sr-caption-icon"><Heart size={16} /></span><span><b>Built around people</b><small>Technology that gives care teams more time for care.</small></span></div>
             </div>
-            <p>
-              “Visited Sunita. Six months pregnant. Thirty iron tablets given.
-              Next checkup on December twelve.”
-            </p>
-            <div className="voice-card-bottom">
-              <span>
-                <span className="wispr-mark">w</span> Dictated with Wispr Flow
-              </span>
-              <span className="voice-duration">0:08</span>
+            <div className="sr-voice-float" id="voice">
+              <div className="sr-voice-top"><span className="sr-live"><i /> VOICE ASSISTANT</span><span className="sr-voice-language"><Languages size={13} /> {language}</span></div>
+              <div className="sr-orb-stage"><div className="sr-orb-glow" /><div className="sr-orb"><AudioLines size={31} /></div><span className="sr-orbit sr-orbit-one" /><span className="sr-orbit sr-orbit-two" /></div>
+              <div className="sr-wave" aria-label="Decorative voice waveform">{Array.from({length:31},(_,i)=><i key={i} style={{height: (10 + ((i*17)%29))+"px"}} />)}</div>
+              <p className="sr-voice-prompt">Your voice. Your language. Your work, organised.</p>
+              <button className="sr-voice-button" onClick={goDemo}><Mic size={16} /> Open voice workspace</button>
+              <small className="sr-voice-footnote">Explore the interactive demo · Review before saving</small>
             </div>
-            <div className="voice-card-rule" />
-            <div className="voice-parsed">
-              <span className="parsed-label">
-                SwarRegister organised this into
-              </span>
-              <div className="parsed-row">
-                <span className="parsed-icon">✓</span>
-                <b>Sunita Devi</b>
-                <span>Maternal visit</span>
-              </div>
-              <div className="parsed-row">
-                <span className="parsed-icon">✓</span>
-                <b>30 iron tablets</b>
-                <span>Intervention</span>
-              </div>
-              <div className="parsed-row">
-                <span className="parsed-icon">✓</span>
-                <b>12 Dec</b>
-                <span>Follow-up</span>
-              </div>
-            </div>
+            <div className="sr-note-float"><span><CheckCircle2 size={15} /></span><div><b>One conversation</b><small>Structured visit notes</small></div></div>
           </div>
-          <div className="hero-tag tag-left">
-            <span className="tag-icon">
-              <Mic size={14} />
-            </span>
-            <span>
-              <b>Just speak</b>
-              <small>In your own language</small>
-            </span>
+        </section>
+
+        <section className="sr-trust-strip" id="impact">
+          <div><span className="sr-trust-icon"><Users size={19} /></span><span><b>People-first by design</b><small>Made for frontline workers</small></span></div>
+          <div><span className="sr-trust-icon"><Languages size={19} /></span><span><b>Regional-language ready</b><small>Designed for natural speech</small></span></div>
+          <div><span className="sr-trust-icon"><ShieldCheck size={19} /></span><span><b>Worker stays in control</b><small>Review before records are saved</small></span></div>
+        </section>
+
+        <section className="sr-how" id="how-it-works">
+          <div className="sr-section-heading"><span className="sr-section-kicker">A SIMPLER WAY TO WORK</span><h2>Let the conversation<br /><em>do the paperwork.</em></h2><p>Spend less time navigating forms and more time supporting families in your community.</p></div>
+          <div className="sr-steps">
+            <article className="sr-step"><span className="sr-step-number">01</span><div className="sr-step-icon"><Mic size={22} /></div><h3>Speak naturally</h3><p>Share visit observations in the language you are comfortable speaking.</p><span className="sr-step-tag">VOICE FIRST</span></article>
+            <article className="sr-step"><span className="sr-step-number">02</span><div className="sr-step-icon"><Sparkles size={22} /></div><h3>AI organises details</h3><p>Turn the conversation into proposed beneficiary, visit and follow-up information.</p><span className="sr-step-tag">SMART EXTRACTION</span></article>
+            <article className="sr-step"><span className="sr-step-number">03</span><div className="sr-step-icon"><ClipboardList size={22} /></div><h3>Review and save</h3><p>Check what was understood, correct anything uncertain and update your registers.</p><span className="sr-step-tag">YOU STAY IN CONTROL</span></article>
           </div>
-          <div className="hero-tag tag-right">
-            <span className="tag-icon tag-icon-mint">
-              <FileSpreadsheet size={14} />
-            </span>
-            <span>
-              <b>Ready to register</b>
-              <small>Export when you’re ready</small>
-            </span>
-          </div>
-        </div>
-      </section>
-      <div className="hero-foot">
-        <span>
-          <span className="blue-dot" /> A gentler way to do important work.
-        </span>
-        <a href="#experience">
-          Scroll to explore <ArrowDown size={13} />
-        </a>
-        <span>01 — 04</span>
-      </div>
-      <section className="problem-section section-wrap" id="experience">
-        <div className="section-kicker">THE WORK IS ALREADY MEANINGFUL</div>
-        <div className="section-heading-row">
-          <h2>
-            Paperwork shouldn’t
-            <br />
-            come between you <em>and people.</em>
-          </h2>
-          <p>
-            Every household visit matters. The reporting that follows should
-            feel simpler, too.
-          </p>
-        </div>
-        <div className="pain-strip">
-          {[
-            ["01", "The same details, again and again."],
-            ["02", "Household context lost in notebooks."],
-            ["03", "Hours spent preparing a single register."],
-            ["04", "A follow-up that slips through the cracks."],
-          ].map((x) => (
-            <div className="pain-item" key={x[0]}>
-              <span>{x[0]}</span>
-              <p>{x[1]}</p>
-              <ArrowUpRight size={14} />
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="journey-section">
-        <div className="journey-intro">
-          <div className="section-kicker">
-            SAY IT ONCE. WE’LL HELP FROM HERE.
-          </div>
-          <h2>
-            From a conversation
-            <br />
-            to <em>complete records.</em>
-          </h2>
-          <p>
-            Keep your attention on the person in front of you. We’ll help with
-            what comes next.
-          </p>
-        </div>
-        <div className="journey-steps">
-          {[
-            [
-              "01",
-              "Speak naturally",
-              "Use Wispr Flow to dictate in the language that feels right.",
-              "◌",
-            ],
-            [
-              "02",
-              "Review together",
-              "Your notes become individual, structured records to review.",
-              "✳",
-            ],
-            [
-              "03",
-              "Keep everything connected",
-              "Manage visits, beneficiaries, follow-ups and assignments.",
-              "⌘",
-            ],
-            [
-              "04",
-              "Export when ready",
-              "Download the real records as a polished Excel register.",
-              "↗",
-            ],
-          ].map((x, i) => (
-            <div className="journey-step" key={x[0]}>
-              <span className="step-num">{x[0]}</span>
-              <span className="step-icon">{x[3]}</span>
-              <div>
-                <h3>{x[1]}</h3>
-                <p>{x[2]}</p>
-              </div>
-              {i < 3 && <span className="step-connector" />}
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="inside-section">
-        <div className="inside-copy">
-          <div className="section-kicker">YOUR DAY, IN ONE QUIETER PLACE</div>
-          <h2>
-            Less looking for things.
-            <br />
-            <em>More getting them done.</em>
-          </h2>
-          <p>
-            Assignments, household notes and follow-ups live together. Your
-            workspace starts with what matters today.
-          </p>
-          <button className="btn btn-primary" onClick={goDemo}>
-            Step inside SwarRegister <ArrowRight size={15} />
-          </button>
-          <div className="inside-checks">
-            <span>
-              <Check size={14} /> Browser-based demo
-            </span>
-            <span>
-              <Check size={14} /> No setup needed
-            </span>
-          </div>
-        </div>
-        <div className="preview-window">
-          <div className="preview-top">
-            <div className="preview-dots">
-              <i />
-              <i />
-              <i />
-            </div>
-            <span>swarregister / workspace</span>
-            <span className="preview-time">TODAY · RAMPUR</span>
-          </div>
-          <div className="preview-layout">
-            <div className="preview-side">
-              <span>◉</span>
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="preview-main">
-              <div className="preview-welcome">
-                <small>MONDAY, 30 NOVEMBER</small>
-                <h3>Good morning, Priya.</h3>
-                <p>Let’s make today’s fieldwork simpler.</p>
-              </div>
-              <div className="preview-orb-row">
-                <Orb size="sm" />
-                <span>
-                  <b>How can I help you today?</b>
-                  <small>Tell me what you need, in your own words.</small>
-                </span>
-                <button>
-                  Start speaking <AudioLines size={14} />
-                </button>
-              </div>
-              <div className="preview-metrics">
-                <div>
-                  <small>VISITS TODAY</small>
-                  <b>
-                    03 <i>+1</i>
-                  </b>
-                  <span>of 6 assigned</span>
-                </div>
-                <div>
-                  <small>FOLLOW-UPS</small>
-                  <b>
-                    02 <i className="amber">due</i>
-                  </b>
-                  <span>need your attention</span>
-                </div>
-                <div>
-                  <small>THIS WEEK</small>
-                  <b>18</b>
-                  <span>visits completed</span>
-                </div>
-              </div>
-              <div className="preview-task">
-                <span className="preview-task-dot" />
-                <div>
-                  <b>Maternal health household visits</b>
-                  <small>2 of 5 households complete</small>
-                </div>
-                <span className="preview-progress">
-                  <i />
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section className="promise-section" id="privacy">
-        <div>
-          <span className="promise-icon">
-            <ShieldCheck size={21} />
-          </span>
-          <div>
-            <div className="section-kicker">BUILT WITH CARE</div>
-            <h2>
-              Your notes belong
-              <br />
-              in your <em>hands.</em>
-            </h2>
-          </div>
-        </div>
-        <p>
-          This demo keeps your records in your browser. Wispr Flow handles
-          dictation according to your own settings. No household photos or visit
-          notes are sent to an external AI service in this demo.
-        </p>
-        <button className="text-link" onClick={() => navigate("/privacy")}>
-          Read about privacy <ArrowRight size={15} />
-        </button>
-      </section>
-      <section className="final-cta">
-        <span className="section-kicker">A LITTLE MORE ROOM TO CARE</span>
-        <h2>
-          Less paperwork.
-          <br />
-          <em>More time for people.</em>
-        </h2>
-        <p>Let your voice take it from here.</p>
-        <button className="btn btn-white" onClick={goDemo}>
-          Explore the live demo <ArrowRight size={16} />
-        </button>
-        <div className="cta-orb">
-          <Orb size="lg" onClick={goDemo} />
-        </div>
-      </section>
-      <footer className="landing-footer">
-        <div className="brand">
-          <div className="brand-mark">
-            <AudioLines size={19} />
-          </div>
-          <span>
-            Swar<span className="brand-light">Register</span>
-          </span>
-        </div>
-        <span>VOICE FIRST. WORK SIMPLIFIED. PEOPLE CONNECTED.</span>
-        <div>
-          <button onClick={() => navigate("/how-it-works")}>
-            How it works
-          </button>
-          <button onClick={() => navigate("/privacy")}>Privacy</button>
-          <button onClick={() => navigate("/login")}>Log in</button>
-        </div>
-        <small>© 2026 SwarRegister · A hackathon demo made with care.</small>
-      </footer>
+        </section>
+
+        <section className="sr-cta-band">
+          <div><span className="sr-section-kicker">YOUR WORK MATTERS</span><h2>Technology should make room<br />for <em>human connection.</em></h2><p>See how a voice-first workflow can support everyday community health work.</p></div>
+          <button className="sr-primary sr-cta-button" onClick={goDemo}>Explore the live demo <ArrowUpRight size={17} /></button>
+          <div className="sr-cta-decoration"><AudioLines size={116} /></div>
+        </section>
+      </main>
+      <footer className="sr-footer"><button className="sr-brand" onClick={() => window.scrollTo({top:0,behavior:"smooth"})}><span className="sr-brand-mark"><AudioLines size={19} /></span><span>Swar<span>Register</span></span></button><p>Your voice. Your work. All organised.</p><span>Hackathon prototype · Not a government or medical product</span></footer>
     </div>
   );
 }
+
 function Auth({ page, loginUser, navigate }: any) {
   return (
     <div className="auth-page">
